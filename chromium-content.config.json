@@ -1,0 +1,48 @@
+{
+  "upstreamChannel": "Stable",
+  "chromiumDashUrl": "https://chromiumdash.appspot.com/fetch_releases?channel=Stable&platform=Linux&num=1",
+  "buildMode": "shared-component-final-content-link",
+  "gnArgs": {
+    "is_component_build": true,
+    "is_debug": false,
+    "symbol_level": 0,
+    "enable_nacl": false,
+    "enable_extensions": false,
+    "enable_pdf": false,
+    "enable_printing": false,
+    "use_ozone": true,
+    "ozone_platform_wayland": true,
+    "ozone_platform_headless": true,
+    "use_aura": true,
+    "treat_warnings_as_errors": false
+  },
+  "sharedShards": [
+    "base",
+    "mojo",
+    "net",
+    "gpu",
+    "viz",
+    "cc",
+    "v8",
+    "blink"
+  ],
+  "externalSharedCapabilities": [
+    "io.github.awesome-os.cap-skia",
+    "io.github.awesome-os.cap-dawn"
+  ],
+  "finalLinkTargets": [
+    "//content:content",
+    "//content/shell:content_shell"
+  ],
+  "excludedBloatTargets": [
+    "//chrome:chrome",
+    "//chrome/browser",
+    "//extensions",
+    "//pdf"
+  ],
+  "futureExtensionHooks": [
+    "//ash",
+    "//chromeos",
+    "//ui/ozone/platform/osmium"
+  ]
+}

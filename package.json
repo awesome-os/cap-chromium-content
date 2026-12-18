@@ -1,0 +1,16 @@
+{
+  "name": "@awesome-os/cap-chromium-content",
+  "version": "0.0.0-t8f81bfde.02b571c0.2df4ad3a.0",
+  "type": "module",
+  "description": "Awesome-OS Chromium Content Capability — shared component shards + final //content-only link with zero //chrome bloat",
+  "exports": {
+    ".": "./src/index.mts",
+    "./capability": "./src/capability.mts"
+  },
+  "scripts": {
+    "test": "node --test tests/cap-chromium-content.test.mts",
+    "sync:upstream": "node scripts/sync-upstream.mts",
+    "build:prebuilt": "node scripts/build-prebuilt.mts --pack"
+  },
+  "license": "Apache-2.0"
+}
