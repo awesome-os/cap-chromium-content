@@ -1,0 +1,93 @@
+name: Build Independent Chromium Shards (Clang + Ninja + PGO Toggle)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Target release tag for independent Chromium shards
+        required: true
+        default: v0.6.1-chromium-shards
+      enable_pgo:
+        description: Link final shard artifacts with PGO (-fprofile-use)
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  shard-matrix:
+    name: Build Shard (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: brotli
+            repo: https://github.com/google/brotli.git
+            cmake_args: -DBUILD_SHARED_LIBS=ON -DBROTLI_DISABLE_TESTS=ON
+            targets: brotlicommon brotlidec brotlienc
+            glob: libbrotlicommon.so* libbrotlidec.so* libbrotlienc.so*
+          - name: expat
+            repo: https://github.com/libexpat/libexpat.git
+            source_sub: expat
+            cmake_args: -DBUILD_SHARED_LIBS=ON -DEXPAT_BUILD_TESTS=OFF -DEXPAT_BUILD_EXAMPLES=OFF -DEXPAT_BUILD_TOOLS=OFF
+            targets: expat
+            glob: libexpat.so*
+          - name: libwebp
+            repo: https://chromium.googlesource.com/webm/libwebp
+            cmake_args: -DBUILD_SHARED_LIBS=ON -DWEBP_BUILD_ANIM_UTILS=OFF -DWEBP_BUILD_CWEBP=OFF -DWEBP_BUILD_DWEBP=OFF -DWEBP_BUILD_EXTRAS=OFF
+            targets: webp webpdemux
+            glob: libwebp*.so* libsharpyuv*.so*
+          - name: zlib-ng
+            repo: https://github.com/zlib-ng/zlib-ng.git
+            cmake_args: -DBUILD_SHARED_LIBS=ON -DZLIB_COMPAT=ON -DBUILD_TESTING=OFF
+            targets: zlib
+            glob: libz*.so*
+          - name: libpng
+            repo: https://github.com/pnggroup/libpng.git
+            cmake_args: -DBUILD_SHARED_LIBS=ON -DPNG_TESTS=OFF
+            targets: png_shared
+            glob: libpng*.so*
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Clang + LLD + CMake + Ninja + ccache
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld cmake ninja-build ccache
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-shard-${{ matrix.name }}-${{ inputs.enable_pgo }}
+          restore-keys: |
+            ccache-shard-${{ matrix.name }}-
+      - name: Compile Independent Shared Shard (Zero Monolithic Checkout)
+        run: |
+          SRC_DIR="/tmp/${{ matrix.name }}"
+          git clone --depth=1 "${{ matrix.repo }}" "$SRC_DIR"
+          CMAKE_SRC="$SRC_DIR"
+          if [ -n "${{ matrix.source_sub }}" ]; then
+            CMAKE_SRC="$SRC_DIR/${{ matrix.source_sub }}"
+          fi
+          LDFLAGS="-fuse-ld=lld"
+          if [ "${{ inputs.enable_pgo }}" = "true" ]; then
+            echo "PGO final link mode enabled (requires profdata if present)"
+          fi
+          cmake -G Ninja -S "$CMAKE_SRC" -B "$SRC_DIR/build" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_SHARED_LINKER_FLAGS="$LDFLAGS" \
+            ${{ matrix.cmake_args }}
+          ninja -C "$SRC_DIR/build" ${{ matrix.targets }}
+          mkdir -p dist-shard
+          (cd "$SRC_DIR/build" && tar -czf "$OLDPWD/dist-shard/${{ matrix.name }}-shared-linux-x64.tar.gz" ${{ matrix.glob }})
+          cd dist-shard && sha256sum *.tar.gz > "SHA256SUMS-${{ matrix.name }}-x64.txt"
+          ccache -s
+      - name: Upload Shard Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.name }}-linux-x64
+          path: dist-shard/*

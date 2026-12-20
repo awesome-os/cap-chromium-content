@@ -9,6 +9,11 @@ import {
   type ShardReceipts,
 } from '../src/index.mts';
 import { capabilityManifest, createChromiumContentCapability } from '../src/capability.mts';
+import {
+  buildFinalLinkFlags,
+  listSharedLibraryShards,
+  loadChromiumShardsManifest,
+} from '../src/shards.mts';
 
 function makeBaselineReceipts(config: ChromiumContentConfig): ShardReceipts {
   const receipts: ShardReceipts = {
@@ -110,4 +115,24 @@ test('preserves future ChromeOS (//ash, //chromeos) and Osmium Ozone extension h
   const cap = createChromiumContentCapability(config);
   assert.deepEqual(cap['chromium.sharedShards']().futureExtensionHooks, config.futureExtensionHooks);
   assert.equal(cap['chromium.ozone']().osmiumPlatformHook, '//ui/ozone/platform/osmium');
+});
+
+test('loads real SHA-256-pinned Chromium independent shared-library shards manifest', () => {
+  const manifest = loadChromiumShardsManifest();
+  assert.equal(manifest.tag, 'v0.6.0-chromium-shards');
+  const libs = listSharedLibraryShards(manifest);
+  assert.ok(libs.length >= 10, 'expected >= 10 real shared-lib shards');
+  assert.ok(libs.some((l) => l.filename === 'boringssl-shared-linux-x64.tar.gz'));
+  assert.ok(libs.some((l) => l.filename === 'harfbuzz-shared-linux-x64.tar.gz'));
+});
+
+test('buildFinalLinkFlags supports both PGO and non-PGO final linking with Clang + LLD', () => {
+  const noPgo = buildFinalLinkFlags({ pgo: false, target: 'linux-x64' });
+  assert.ok(noPgo.includes('-fuse-ld=lld'));
+  assert.ok(noPgo.includes('-fno-profile-generate'));
+
+  const withPgo = buildFinalLinkFlags({ pgo: true, pgoProfilePath: 'prof/lumi.profdata', target: 'linux-x64' });
+  assert.ok(withPgo.includes('-fuse-ld=lld'));
+  assert.ok(withPgo.includes('-fprofile-use=prof/lumi.profdata'));
+  assert.ok(withPgo.includes('-fprofile-correction'));
 });
