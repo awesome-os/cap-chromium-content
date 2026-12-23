@@ -30,5 +30,9 @@
     "abi": "8f81bfde",
     "signature": "02b571c0",
     "impl": "2df4ad3a"
-  }
+  },
+  "zone": "runtime",
+  "plane": "drivers",
+  "specialize": true,
+  "defaultProfile": "x86_64-v3-b8g_v1@dispatch"
 }
