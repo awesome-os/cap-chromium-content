@@ -2,8 +2,15 @@ name: Upstream Sync — Chromium Content Capability
 
 on:
   schedule:
-    - cron: '0 4 * * *'
+    # Weekly drift check only — lockstep upgrades are deliberate across Skia/Dawn/Content.
+    - cron: '0 4 * * 1'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run upstream check without committing manifest updates (keep true for lockstep safety)"
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -14,3 +21,4 @@ jobs:
     uses: awesome-os/.github/.github/workflows/capability-upstream-sync.yml@main
     with:
       sync_script: scripts/sync-upstream.mts
+      dry_run: ${{ github.event_name == 'schedule' || inputs.dry_run }}
