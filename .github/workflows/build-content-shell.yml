@@ -1,0 +1,86 @@
+name: Build Content Shell (Opt-In, Reuses v0.1.0 Skia + Dawn)
+
+on:
+  workflow_dispatch:
+    inputs:
+      skia_release:
+        description: Release tag of awesome-os/cap-skia providing libskia.so
+        required: true
+        default: v0.1.0
+      dawn_release:
+        description: Release tag of awesome-os/cap-dawn providing libwebgpu_dawn.so
+        required: true
+        default: v0.1.0
+      ozone_platform:
+        description: Target Ozone platform
+        type: choice
+        options:
+          - wayland
+          - headless
+        default: wayland
+      dry_run:
+        description: Verify Skia/Dawn v0.1.0 assets & generate GN args without full Chromium checkout
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-and-verify:
+    name: Verify Lockstep Skia + Dawn Assets & Content Shell GN Plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Run unit tests & verify lockstep config
+        run: node --test tests/*.test.mts
+
+      - name: Download verified v0.1.0 libskia.so and libwebgpu_dawn.so
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p external/skia external/dawn
+          gh release download "${{ inputs.skia_release }}" \
+            -R awesome-os/cap-skia \
+            -p 'libskia.so' -p 'SHA256SUMS-upstream-skia.txt' \
+            -D external/skia
+          gh release download "${{ inputs.dawn_release }}" \
+            -R awesome-os/cap-dawn \
+            -p 'libwebgpu_dawn.so' -p 'SHA256SUMS*' \
+            -D external/dawn
+          ls -lh external/skia external/dawn
+
+      - name: Build native ABI shard + content_backend_loader & probe shared libs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang libharfbuzz-subset0 libjpeg-turbo8 libpng16-16 libwebp7
+          node scripts/build-native.mts
+          LD_LIBRARY_PATH="$PWD/external/skia:$PWD/external/dawn:$PWD/dist" \
+            ./dist/content_backend_loader \
+              --skia-lib "$PWD/external/skia/libskia.so" \
+              --dawn-lib "$PWD/external/dawn/libwebgpu_dawn.so" \
+              --selftest
+
+      - name: Emit //content/shell GN args
+        run: |
+          node -e "
+            import('./src/index.mts').then(({ loadChromiumContentConfig, formatChromiumGnArgs }) => {
+              const cfg = loadChromiumContentConfig();
+              console.log(formatChromiumGnArgs(cfg.gnArgs));
+            });
+          " > gn-args.txt
+          cat gn-args.txt
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            echo "dry_run=true: skipping multi-hour Chromium //content/shell source checkout."
+          fi
+
+      - name: Upload GN plan artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: content-shell-gn-plan-linux-x64
+          path: gn-args.txt

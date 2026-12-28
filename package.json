@@ -8,8 +8,9 @@
     "./capability": "./src/capability.mts"
   },
   "scripts": {
-    "test": "node --test tests/cap-chromium-content.test.mts",
+    "test": "node --test tests/*.test.mts",
     "sync:upstream": "node scripts/sync-upstream.mts",
+    "build:native": "node scripts/build-native.mts",
     "build:prebuilt": "node scripts/build-prebuilt.mts --pack"
   },
   "license": "Apache-2.0"

@@ -30,6 +30,18 @@
     "io.github.awesome-os.cap-skia",
     "io.github.awesome-os.cap-dawn"
   ],
+  "externalCapabilityRefs": {
+    "io.github.awesome-os.cap-skia": {
+      "release": "v0.1.0",
+      "upstreamRef": "a5cfbe337473ec03a109d1682e8d501132522a71",
+      "sharedLibrary": "libskia.so"
+    },
+    "io.github.awesome-os.cap-dawn": {
+      "release": "v0.1.0",
+      "upstreamRef": "799aeec2346f2aa106bcca967efaab64d9bf4a6f",
+      "sharedLibrary": "libwebgpu_dawn.so"
+    }
+  },
   "finalLinkTargets": [
     "//content:content",
     "//content/shell:content_shell"

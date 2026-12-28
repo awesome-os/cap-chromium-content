@@ -26,6 +26,12 @@ export interface ChromiumContentGnArgs {
   [key: string]: GnArgValue;
 }
 
+export interface ExternalCapabilityRef {
+  release: string;
+  upstreamRef: string;
+  sharedLibrary: string;
+}
+
 export interface ChromiumContentConfig {
   upstreamChannel: string;
   chromiumDashUrl: string;
@@ -33,6 +39,7 @@ export interface ChromiumContentConfig {
   gnArgs: ChromiumContentGnArgs;
   sharedShards: string[];
   externalSharedCapabilities: string[];
+  externalCapabilityRefs?: Record<string, ExternalCapabilityRef>;
   finalLinkTargets: string[];
   excludedBloatTargets: string[];
   futureExtensionHooks: string[];
@@ -182,3 +189,5 @@ export function planIncrementalContentBuild(
     externalSharedCapabilities: [...config.externalSharedCapabilities],
   };
 }
+
+export * from './sectium-host.mts';

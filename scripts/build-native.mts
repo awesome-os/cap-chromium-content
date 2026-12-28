@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * @file scripts/build-native.mts
- * @description Compiles the shared C11 ABI library `libawesome_chromium_content_abi.{so,dll,dylib}`
- * using Clang (zero Zig, zero external libraries).
+ * @description Compiles the shared C11 ABI library
+ * `libawesome_chromium_content_abi.{so,dll,dylib}` and the dynamic backend
+ * selector `content_backend_loader{.exe,}` using Clang (zero external deps).
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -11,35 +12,82 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const srcPath = join(root, 'native', 'content_abi_shard.c');
+const shardSrc = join(root, 'native', 'content_abi_shard.c');
+const loaderSrc = join(root, 'native', 'content_backend_loader.c');
 const distDir = join(root, 'dist');
 mkdirSync(distDir, { recursive: true });
 
-const outFile = process.platform === 'win32'
+const isWin = process.platform === 'win32';
+const isMac = process.platform === 'darwin';
+
+const outFile = isWin
   ? 'libawesome_chromium_content_abi.dll'
-  : process.platform === 'darwin'
+  : isMac
     ? 'libawesome_chromium_content_abi.dylib'
     : 'libawesome_chromium_content_abi.so';
 const outPath = join(distDir, outFile);
+const implibPath = join(distDir, 'libawesome_chromium_content_abi.lib');
+
+const loaderFile = isWin ? 'content_backend_loader.exe' : 'content_backend_loader';
+const loaderPath = join(distDir, loaderFile);
 
 const compiler = process.env.CC || 'clang';
-const flags = [
+
+const shardFlags = [
   '-std=c11',
   '-O3',
-  ...(process.platform === 'win32' ? [] : ['-fPIC']),
+  ...(isWin ? [`-Wl,/implib:${implibPath}`] : ['-fPIC']),
   '-shared',
   '-Wall',
   '-Wextra',
   '-Werror',
   '-o',
   outPath,
-  srcPath,
+  shardSrc,
 ];
 
-const res = spawnSync(compiler, flags, { cwd: root, stdio: 'inherit' });
-if (res.error) throw new Error(`Failed to execute ${compiler}: ${res.error.message}`);
-if (res.status !== 0) throw new Error(`Native build failed with exit code ${res.status}`);
+const t0 = performance.now();
+const useShell = isWin && /\.(cmd|bat)$/i.test(compiler);
+const shardRes = spawnSync(compiler, shardFlags, { cwd: root, stdio: 'inherit', shell: useShell });
+if (shardRes.error) throw new Error(`Failed to execute ${compiler}: ${shardRes.error.message}`);
+if (shardRes.status !== 0) throw new Error(`Native shard build failed with exit code ${shardRes.status}`);
+
+const loaderFlags = [
+  '-std=c11',
+  '-O2',
+  '-Wall',
+  '-Wextra',
+  '-Wpedantic',
+  '-Werror',
+  '-o',
+  loaderPath,
+  loaderSrc,
+  ...(isWin
+    ? [implibPath]
+    : [
+        outPath,
+        ...(isMac ? ['-Wl,-rpath,@loader_path'] : ['-Wl,-rpath,$ORIGIN', '-ldl']),
+      ]),
+];
+
+const loaderRes = spawnSync(compiler, loaderFlags, { cwd: root, stdio: 'inherit', shell: useShell });
+if (loaderRes.error) throw new Error(`Failed to execute ${compiler}: ${loaderRes.error.message}`);
+if (loaderRes.status !== 0) throw new Error(`Native loader build failed with exit code ${loaderRes.status}`);
 
 const bytes = readFileSync(outPath);
 const sha256 = createHash('sha256').update(bytes).digest('hex');
-console.log(JSON.stringify({ ok: true, file: outFile, bytes: bytes.byteLength, sha256 }));
+const loaderBytes = readFileSync(loaderPath);
+const loaderSha256 = createHash('sha256').update(loaderBytes).digest('hex');
+
+console.log(JSON.stringify({
+  ok: true,
+  timingMs: Number((performance.now() - t0).toFixed(2)),
+  file: outFile,
+  bytes: bytes.byteLength,
+  sha256,
+  loader: {
+    file: loaderFile,
+    bytes: loaderBytes.byteLength,
+    sha256: loaderSha256,
+  },
+}));
