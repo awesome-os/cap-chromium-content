@@ -191,3 +191,4 @@ export function planIncrementalContentBuild(
 }
 
 export * from './sectium-host.mts';
+export * from './profile-snapshot.mts';
