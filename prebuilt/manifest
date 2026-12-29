@@ -1,12 +1,12 @@
 # Release OCI layers for awesome-os/cap-chromium-content (data-only, SHA-256 pinned)
-# Auto-maintained via SemVer-Triplet Algebra: 0.0.0-t56151f95.02b571c0.95b40cc2.0
+# Auto-maintained via SemVer-Triplet Algebra: 0.0.0-t56151f95.02b571c0.3e47d6ec.0
 abi=56151f95
 signature=02b571c0
-impl=95b40cc2
-version=0.0.0-t56151f95.02b571c0.95b40cc2.0
-release=https://github.com/awesome-os/cap-chromium-content/releases/download/v0.0.0-t56151f95.02b571c0.95b40cc2.0
-source_commit=8fbdeb11bb5d4a15be6d985a07f0eec1e7f35f6e
-win32_x86_64=cd965eb773dfa3055868e3e202dfc0a0552f6a55c3682e92da57d7f9dc30c69f
-linux_x86_64=cd965eb773dfa3055868e3e202dfc0a0552f6a55c3682e92da57d7f9dc30c69f
-linux_aarch64=cd965eb773dfa3055868e3e202dfc0a0552f6a55c3682e92da57d7f9dc30c69f
-darwin_arm64=cd965eb773dfa3055868e3e202dfc0a0552f6a55c3682e92da57d7f9dc30c69f
+impl=3e47d6ec
+version=0.0.0-t56151f95.02b571c0.3e47d6ec.0
+release=https://github.com/awesome-os/cap-chromium-content/releases/download/v0.0.0-t56151f95.02b571c0.3e47d6ec.0
+source_commit=81cafe3b5d48b6889d6c2936fdfbf2d670d635b9
+win32_x86_64=1e95f7770a18039e6b6ccd0b067768de43390ee4f9f5c4219e83b976eddcdb9e
+linux_x86_64=1e95f7770a18039e6b6ccd0b067768de43390ee4f9f5c4219e83b976eddcdb9e
+linux_aarch64=1e95f7770a18039e6b6ccd0b067768de43390ee4f9f5c4219e83b976eddcdb9e
+darwin_arm64=1e95f7770a18039e6b6ccd0b067768de43390ee4f9f5c4219e83b976eddcdb9e

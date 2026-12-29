@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.awesome-os.cap-chromium-content",
   "name": "Awesome-OS Chromium Content Capability",
-  "version": "0.0.0-t56151f95.02b571c0.95b40cc2.0",
+  "version": "0.0.0-t56151f95.02b571c0.3e47d6ec.0",
   "license": "Apache-2.0",
   "author": "awesome-os",
   "description": "Shared-component Chromium lower subsystems consuming cap-skia and cap-dawn, linking only //content at the final end with zero //chrome bloat and preserved .so receipts for future //ash, //chromeos, and Osmium Ozone extensions.",
@@ -29,7 +29,7 @@
   "triplet": {
     "abi": "56151f95",
     "signature": "02b571c0",
-    "impl": "95b40cc2"
+    "impl": "3e47d6ec"
   },
   "zone": "runtime",
   "plane": "drivers",

@@ -1,6 +1,6 @@
 {
   "name": "@awesome-os/cap-chromium-content",
-  "version": "0.0.0-t56151f95.02b571c0.95b40cc2.0",
+  "version": "0.0.0-t56151f95.02b571c0.3e47d6ec.0",
   "type": "module",
   "description": "Awesome-OS Chromium Content Capability — shared component shards + final //content-only link with zero //chrome bloat",
   "exports": {
