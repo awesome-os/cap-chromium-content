@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import {
   buildContentShellArgs,
@@ -95,4 +98,25 @@ test('SectiumSurface rejects disallowed URL schemes and declares Skia + Dawn dep
   });
   assert.equal(plan.profile.id, 'docs');
   assert.deepEqual(plan.requiredSharedLibraries, ['libskia.so', 'libwebgpu_dawn.so']);
+});
+
+test('native/sectium_content_abi.h exposes the 9 sealed moat-only C ABI entrypoints', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const header = readFileSync(join(root, 'native', 'sectium_content_abi.h'), 'utf8');
+
+  assert.match(header, /#define SECTIUM_CONTENT_ABI_VERSION 1u/);
+  const required = [
+    'sectium_init',
+    'sectium_shutdown',
+    'sectium_surface_create',
+    'sectium_surface_destroy',
+    'sectium_navigate',
+    'sectium_resize',
+    'sectium_send_input',
+    'sectium_eval_js',
+    'sectium_on_frame',
+  ];
+  for (const fn of required) {
+    assert.ok(header.includes(`${fn}(`), `missing sealed entrypoint ${fn} in sectium_content_abi.h`);
+  }
 });

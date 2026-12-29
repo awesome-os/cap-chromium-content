@@ -38,6 +38,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "sectium_content_abi.h"
+
 AWESOME_CONTENT_IMPORT uint32_t awesome_content_abi_version(void);
 AWESOME_CONTENT_IMPORT uint32_t awesome_content_requires_chrome_bloat(void);
 AWESOME_CONTENT_IMPORT uint32_t awesome_content_shell_flags(void);
@@ -296,6 +298,8 @@ int main(int argc, char **argv) {
   print_json_string(dawn_probe.path);
   fputs("\n    }\n", stdout);
   fputs("  },\n", stdout);
+  fputs("  \"sectiumAbiVersion\": ", stdout);
+  fprintf(stdout, "%" PRIu32 ",\n", (uint32_t)SECTIUM_CONTENT_ABI_VERSION);
   fputs("  \"abiShard\": {\n", stdout);
   fprintf(stdout, "    \"abiVersion\": %" PRIu32 ",\n", abi_version);
   fprintf(stdout, "    \"requiresChromeBloat\": %" PRIu32 ",\n", chrome_bloat);
