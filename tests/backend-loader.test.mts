@@ -16,6 +16,11 @@ const smokeBin = join(
   'dist',
   process.platform === 'win32' ? 'sectium_abi_smoke.exe' : 'sectium_abi_smoke',
 );
+const cpuSurfaceTestBin = join(
+  root,
+  'dist',
+  process.platform === 'win32' ? 'sectium_cpu_surface_test.exe' : 'sectium_cpu_surface_test',
+);
 
 test('content_backend_loader honestly reports abi-shard when no content_shell binary is present', {
   skip: !existsSync(loaderBin) ? `native loader not built yet: ${loaderBin}` : false,
@@ -69,4 +74,38 @@ test('sectium_abi_smoke passes strict C11 header conformance checks honestly', {
   assert.equal(parsed.sectiumAbiVersion, 1);
   assert.equal(parsed.isNativeBrowser, false);
   assert.equal(parsed.chromeBloat, false);
+});
+
+test('sectium_cpu_surface_test exercises all 9 ABI entrypoints honestly', {
+  skip: !existsSync(cpuSurfaceTestBin)
+    ? `native CPU surface lifecycle test not built yet: ${cpuSurfaceTestBin}`
+    : false,
+}, () => {
+  const raw = execFileSync(cpuSurfaceTestBin, [], { encoding: 'utf8' });
+  const parsed = JSON.parse(raw) as {
+    ok: boolean;
+    engine: string;
+    isNativeBrowser: boolean;
+    entrypointsExercised: number;
+    framesEmitted: number;
+    lastWidth: number;
+    lastHeight: number;
+    lastByteLength: number;
+    gpuHandle: number;
+    evalStatus: number;
+    persistentProfile: boolean;
+    denyJavascript: boolean;
+  };
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.engine, 'cpu-surface-shim');
+  assert.equal(parsed.isNativeBrowser, false);
+  assert.equal(parsed.entrypointsExercised, 9);
+  assert.equal(parsed.framesEmitted, 4);
+  assert.equal(parsed.lastWidth, 128);
+  assert.equal(parsed.lastHeight, 72);
+  assert.equal(parsed.lastByteLength, 128 * 72 * 4);
+  assert.equal(parsed.gpuHandle, 0);
+  assert.ok(parsed.evalStatus < 0);
+  assert.equal(parsed.persistentProfile, true);
+  assert.equal(parsed.denyJavascript, true);
 });
