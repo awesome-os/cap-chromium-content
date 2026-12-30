@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const shardSrc = join(root, 'native', 'content_abi_shard.c');
 const loaderSrc = join(root, 'native', 'content_backend_loader.c');
+const smokeSrc = join(root, 'native', 'sectium_abi_smoke.c');
 const distDir = join(root, 'dist');
 mkdirSync(distDir, { recursive: true });
 
@@ -30,6 +31,9 @@ const implibPath = join(distDir, 'libawesome_chromium_content_abi.lib');
 
 const loaderFile = isWin ? 'content_backend_loader.exe' : 'content_backend_loader';
 const loaderPath = join(distDir, loaderFile);
+
+const smokeFile = isWin ? 'sectium_abi_smoke.exe' : 'sectium_abi_smoke';
+const smokePath = join(distDir, smokeFile);
 
 const compiler = process.env.CC || 'clang';
 
@@ -74,10 +78,28 @@ const loaderRes = spawnSync(compiler, loaderFlags, { cwd: root, stdio: 'inherit'
 if (loaderRes.error) throw new Error(`Failed to execute ${compiler}: ${loaderRes.error.message}`);
 if (loaderRes.status !== 0) throw new Error(`Native loader build failed with exit code ${loaderRes.status}`);
 
+const smokeFlags = [
+  '-std=c11',
+  '-O2',
+  '-Wall',
+  '-Wextra',
+  '-Wpedantic',
+  '-Werror',
+  '-o',
+  smokePath,
+  smokeSrc,
+];
+
+const smokeRes = spawnSync(compiler, smokeFlags, { cwd: root, stdio: 'inherit', shell: useShell });
+if (smokeRes.error) throw new Error(`Failed to execute ${compiler}: ${smokeRes.error.message}`);
+if (smokeRes.status !== 0) throw new Error(`Native ABI smoke build failed with exit code ${smokeRes.status}`);
+
 const bytes = readFileSync(outPath);
 const sha256 = createHash('sha256').update(bytes).digest('hex');
 const loaderBytes = readFileSync(loaderPath);
 const loaderSha256 = createHash('sha256').update(loaderBytes).digest('hex');
+const smokeBytes = readFileSync(smokePath);
+const smokeSha256 = createHash('sha256').update(smokeBytes).digest('hex');
 
 console.log(JSON.stringify({
   ok: true,
@@ -89,5 +111,10 @@ console.log(JSON.stringify({
     file: loaderFile,
     bytes: loaderBytes.byteLength,
     sha256: loaderSha256,
+  },
+  smoke: {
+    file: smokeFile,
+    bytes: smokeBytes.byteLength,
+    sha256: smokeSha256,
   },
 }));
